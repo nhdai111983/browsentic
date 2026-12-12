@@ -35,7 +35,12 @@ import { Button } from '@/extension/components/ui/button';
 import { ScrollArea } from '@/extension/components/ui/scroll-area';
 import { pickFocus } from '@/lib/bridge/aeye';
 import { removeRecording, type StoredRecordingMeta } from '@/lib/bridge/recording-store';
-import { removeSession } from '@/lib/bridge/session-store';
+import {
+  removeSession,
+  renameSession,
+  setSessionTaxonomy,
+  togglePinSession,
+} from '@/lib/bridge/session-store';
 import { useActiveTabUrl } from '@/lib/bridge/use-active-tab-url';
 import { useActionCues, useBlockedPattern } from '@/lib/bridge/use-extension-settings';
 import { useAttachFiles } from '@/lib/bridge/use-attach-files';
@@ -421,8 +426,12 @@ export default function App() {
               sessions={sessions}
               currentId={run.sessionId ?? undefined}
               busy={run.running}
+              tabUrl={pageUrl}
               onOpen={openSession}
               onRemove={(id) => void removeSession(id)}
+              onRename={(id, title) => renameSession(id, title)}
+              onPin={(id) => togglePinSession(id)}
+              onUpdateTaxonomy={(id, patch) => setSessionTaxonomy(id, patch)}
             />
           ) : tab === 'skills' ? (
             <SkillsPanel tabUrl={tabUrl} connected={connected} onMapSite={mapSite} mapping={run.running} />

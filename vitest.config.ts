@@ -36,7 +36,12 @@ export default defineConfig({
         test: {
           name: 'dom',
           environment: 'happy-dom',
-          include: ['src/lib/actions/page/**/*.test.ts', 'src/lib/handsfree/host.test.ts', 'src/lib/cues/host.test.ts'],
+          include: [
+            'src/lib/actions/page/**/*.test.ts',
+            'src/lib/handsfree/host.test.ts',
+            'src/lib/cues/host.test.ts',
+            'src/extension/components/**/*.test.tsx',
+          ],
         },
       },
       {
