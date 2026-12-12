@@ -54,6 +54,7 @@ import { sealForPage } from './secret-vault';
 import { forgetTab, syncRunIndicator } from './run-indicator';
 import { attachPreview, monitorNotice, nextId, notice, patchTool, reduce, type RunItem } from './run-items';
 import { onScreenshotPreview, type ScreenshotPreview } from './screenshot-preview';
+import { enrichSessionFields } from '@/lib/sessions';
 import {
   listSessions,
   nameStoredSession,
@@ -889,7 +890,22 @@ async function persist(sessionId: string, known?: TabSession): Promise<void> {
     await putTaskTranscript({ sessionId, taskId, taskName, startedAt, updatedAt: Date.now() }, items);
     return;
   }
-  const stored = session ? null : (await listSessions()).find((s) => s.id === sessionId);
+  const stored = (await listSessions()).find((s) => s.id === sessionId) ?? null;
+  const resolvedTabs = session?.tabIds.length
+    ? await Promise.all(session.tabIds.map((id) => browser.tabs.get(id).catch(() => null)))
+    : [];
+  const isBlocked = await siteCheck();
+  const enriched = enrichSessionFields({
+    tabUrls: resolvedTabs.flatMap((tab) => tabUrls(tab)),
+    primaryHost: session?.host ?? stored?.host,
+    primaryUrl: session?.url ?? stored?.url,
+    storedHosts: stored?.hosts,
+    storedCategory: stored?.category,
+    categoryLocked: stored?.categoryLocked,
+    title: stored?.title ?? session?.title,
+    items,
+    isBlocked,
+  });
   const now = Date.now();
   await putSession(
     {
@@ -897,6 +913,7 @@ async function persist(sessionId: string, known?: TabSession): Promise<void> {
       turns: session?.turns ?? stored?.turns ?? 0,
       url: session?.url ?? stored?.url,
       host: session?.host ?? stored?.host,
+      ...enriched,
       agent: session?.agent ?? stored?.agent,
       agentSessionId: session?.agentSessionId ?? stored?.agentSessionId,
       usage: session?.usage ?? stored?.usage,
